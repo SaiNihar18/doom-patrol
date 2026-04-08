@@ -145,6 +145,28 @@ body {
     font-weight: 700;
 }
 
+.snooze-stat {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed rgba(239, 68, 68, 0.22);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.snooze-highlight {
+    font-size: 14px;
+    color: #fb7185;
+    font-weight: 700;
+}
+
+.snooze-meta {
+    margin-top: 6px;
+    font-size: 11px;
+    color: #fda4af;
+    text-align: right;
+}
+
 .info-card {
     font-size: 11px;
     color: #a1a1aa;

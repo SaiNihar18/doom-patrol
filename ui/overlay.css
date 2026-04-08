@@ -34,6 +34,25 @@
   transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.dp-card.hard-block {
+  background: linear-gradient(180deg, rgba(38, 12, 18, 0.96), rgba(18, 18, 24, 0.96));
+  border-color: rgba(248, 113, 113, 0.28);
+  box-shadow: 0 44px 90px -20px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(248, 113, 113, 0.08) inset;
+}
+
+.dp-card.hard-block .dp-title {
+  color: #fda4af;
+}
+
+.dp-card.hard-block .dp-message {
+  color: #fff1f2;
+  font-size: 21px;
+}
+
+.dp-card.hard-block .dp-meme-frame {
+  border-color: rgba(248, 113, 113, 0.16);
+}
+
 #doom-patrol-container.visible .dp-card {
   transform: translateY(0) scale(1);
 }
@@ -69,6 +88,18 @@
   margin-bottom: 24px;
   line-height: 1.4;
   color: #f4f4f5;
+}
+
+.dp-footnote {
+  margin: -10px 0 18px 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #fda4af;
+  letter-spacing: 0.2px;
+}
+
+.dp-footnote.hidden {
+  display: none;
 }
 
 .dp-meme-frame {

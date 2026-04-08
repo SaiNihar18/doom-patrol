@@ -6,6 +6,9 @@ let lastScrollTime = Date.now();
 let activeSite = "";
 let scrollTimer = null;
 let pausedVideos = [];
+let activeSiteLimitMins = null;
+let hardBlockTriggered = false;
+let snoozeDurationMins = 5;
 
 // Active-time tracking (only counts while tab is visible and focused)
 let activeSessionMs = 0;    // accumulated active ms for the reminder timer
@@ -38,13 +41,58 @@ const roasts = [
 
 // Determine active site
 if (window.location.hostname.includes("instagram.com")) activeSite = "instagram";
-if (window.location.hostname.includes("youtube.com")) activeSite = "youtube";
+if (window.location.hostname.includes("youtube.com")) {
+    if (window.location.pathname.startsWith("/shorts")) {
+        activeSite = "youtubeShorts";
+    } else if (window.location.pathname.startsWith("/watch")) {
+        activeSite = "youtubeVideos";
+    }
+}
 if (window.location.hostname.includes("twitter.com") || window.location.hostname.includes("x.com")) activeSite = "twitter";
 if (window.location.hostname.includes("reddit.com")) activeSite = "reddit";
 
+function isSiteMonitored(monitoredSites, siteKey) {
+    if (!monitoredSites || !siteKey) return false;
+
+    if (siteKey === "youtubeShorts") {
+        return monitoredSites.youtubeShorts !== undefined
+            ? !!monitoredSites.youtubeShorts
+            : !!monitoredSites.youtube;
+    }
+
+    if (siteKey === "youtubeVideos") {
+        return !!monitoredSites.youtubeVideos;
+    }
+
+    return !!monitoredSites[siteKey];
+}
+
+function getSiteBlockLimit(siteBlockLimits, siteKey) {
+    if (!siteBlockLimits || !siteKey) return null;
+
+    let rawLimit = siteBlockLimits[siteKey];
+    if (siteKey === "youtubeShorts" && rawLimit === undefined) {
+        rawLimit = siteBlockLimits.youtube;
+    }
+
+    const parsed = parseInt(rawLimit, 10);
+    return (!isNaN(parsed) && parsed > 0) ? parsed : null;
+}
+
+function shouldTrackSite(monitoredSites, siteKey, siteBlockLimits) {
+    const monitored = isSiteMonitored(monitoredSites, siteKey);
+    const hasLimit = getSiteBlockLimit(siteBlockLimits, siteKey) !== null;
+    return monitored || hasLimit;
+}
+
 // Load settings
-chrome.storage.sync.get(["monitoredSites", "reminderTimeMins", "scrollDetectionEnabled", "overlayEnabled"], (res) => {
-    if (res.monitoredSites && res.monitoredSites[activeSite]) {
+chrome.storage.sync.get(["monitoredSites", "siteBlockLimits", "reminderTimeMins", "scrollDetectionEnabled", "overlayEnabled"], (res) => {
+    if (shouldTrackSite(res.monitoredSites, activeSite, res.siteBlockLimits)) {
+        const siteMonitored = isSiteMonitored(res.monitoredSites, activeSite);
+        activeSiteLimitMins = getSiteBlockLimit(res.siteBlockLimits, activeSite);
+        const reminderMins = parseInt(res.reminderTimeMins, 10);
+        snoozeDurationMins = (!isNaN(reminderMins) && reminderMins > 0) ? reminderMins : 7;
+
         // Start counters only if the tab is already visible
         if (!document.hidden) {
             tabActiveStart = Date.now();
@@ -72,14 +120,17 @@ chrome.storage.sync.get(["monitoredSites", "reminderTimeMins", "scrollDetectionE
 
         setInterval(updateDailyUsage, 60000); // 1-minute tally
 
-        if (res.scrollDetectionEnabled) {
+        if (siteMonitored && res.scrollDetectionEnabled) {
             window.addEventListener('scroll', handleScroll, { passive: true });
             window.addEventListener('wheel', handleScroll, { passive: true });
         }
 
-        if (res.overlayEnabled) {
-            setInterval(() => checkTimeLimit(res.reminderTimeMins || 7), 30000);
+        if (siteMonitored && res.overlayEnabled) {
+            setInterval(() => checkTimeLimit(snoozeDurationMins), 30000);
         }
+
+        checkSiteBlockLimit();
+        setInterval(checkSiteBlockLimit, 20000);
     }
 });
 
@@ -135,16 +186,68 @@ function updateDailyUsage() {
         usage[activeSite] += 1;
         usage.total += 1;
 
-        chrome.storage.local.set({ dailyUsage: usage });
+        chrome.storage.local.set({ dailyUsage: usage }, () => {
+            // Re-check immediately after storing, so hard limits trigger right away.
+            checkSiteBlockLimit();
+        });
     });
+}
+
+function checkSiteBlockLimit() {
+    if (!activeSite || hardBlockTriggered) return;
+    if (activeSiteLimitMins === null || document.hidden) return;
+
+    chrome.storage.local.get(["dailyUsage"], (res) => {
+        const usage = res.dailyUsage || {};
+        const usedMins = usage[activeSite] || 0;
+        const inProgressMins = getDailyBucketMins();
+        const totalForToday = usedMins + inProgressMins;
+
+        if (totalForToday >= activeSiteLimitMins) {
+            hardBlockTriggered = true;
+            triggerIntervention(
+                `Daily limit reached.`,
+                { hardBlock: true }
+            );
+        }
+    });
+}
+
+function getHardBlockCopy(siteKey, limitMins) {
+    const siteNameMap = {
+        instagram: "Instagram",
+        youtubeShorts: "YouTube Shorts",
+        youtubeVideos: "YouTube Videos",
+        twitter: "X",
+        reddit: "Reddit"
+    };
+
+    const siteName = siteNameMap[siteKey] || "this site";
+    return {
+        title: "LIMIT REACHED",
+        message: `${siteName} has hit today\'s cap. The door is closed for now.`,
+        footnote: limitMins ? `Daily limit: ${limitMins} minutes. Come back tomorrow or lower the limit in settings.` : `Come back tomorrow or lower the limit in settings.`,
+        breakLabel: "Leave Site"
+    };
 }
 
 function getRandomItem(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
 }
 
-async function triggerIntervention(reasonText) {
+function recordSnoozeContinue(extraMins) {
+    const minutesToAdd = (!isNaN(extraMins) && extraMins > 0) ? extraMins : 5;
+    chrome.storage.local.get(["dailyUsage"], (res) => {
+        const usage = res.dailyUsage || {};
+        usage.snoozeCount = (usage.snoozeCount || 0) + 1;
+        usage.snoozeMinutes = (usage.snoozeMinutes || 0) + minutesToAdd;
+        chrome.storage.local.set({ dailyUsage: usage });
+    });
+}
+
+async function triggerIntervention(reasonText, options = {}) {
     if (document.getElementById("doom-patrol-root")) return; // Already showing
+    const hardBlock = !!options.hardBlock;
 
     // Pause only currently playing videos and save them
     pausedVideos = [];
@@ -168,15 +271,15 @@ async function triggerIntervention(reasonText) {
 
     const shadow = container.attachShadow({ mode: 'closed' });
 
-    // Load CSS
-    const cssUrl = chrome.runtime.getURL('ui/overlay.css');
-    const style = document.createElement('link');
-    style.rel = "stylesheet";
-    style.href = cssUrl;
-
-    // Load HTML
-    const htmlUrl = chrome.runtime.getURL('ui/overlay.html');
     try {
+        // Load CSS
+        const cssUrl = chrome.runtime.getURL('ui/overlay.css');
+        const style = document.createElement('link');
+        style.rel = "stylesheet";
+        style.href = cssUrl;
+
+        // Load HTML
+        const htmlUrl = chrome.runtime.getURL('ui/overlay.html');
         const htmlRes = await fetch(htmlUrl);
         const htmlText = await htmlRes.text();
 
@@ -190,13 +293,27 @@ async function triggerIntervention(reasonText) {
 
         // Setup contents
         const mainContainer = shadow.getElementById("doom-patrol-container");
+        const cardEl = shadow.getElementById("dp-card");
+        const titleEl = shadow.getElementById("dp-title");
         const roastEl = shadow.getElementById("dp-roast-text");
+        const footnoteEl = shadow.getElementById("dp-footnote");
         const imgEl = shadow.getElementById("dp-meme-img");
 
         const randomRoast = getRandomItem(roasts);
         const randomMeme = getRandomItem(memes);
 
-        roastEl.innerText = `${reasonText}\n\n${randomRoast}`;
+        if (hardBlock) {
+            const hardBlockCopy = getHardBlockCopy(activeSite, activeSiteLimitMins);
+            cardEl.classList.add("hard-block");
+            titleEl.innerText = hardBlockCopy.title;
+            roastEl.innerText = hardBlockCopy.message;
+            footnoteEl.innerText = hardBlockCopy.footnote;
+            footnoteEl.classList.remove("hidden");
+        } else {
+            titleEl.innerText = "DOOM PATROL";
+            footnoteEl.classList.add("hidden");
+            roastEl.innerText = `${reasonText}\n\n${randomRoast}`;
+        }
         imgEl.src = chrome.runtime.getURL(randomMeme);
 
         // Fade in
@@ -209,39 +326,50 @@ async function triggerIntervention(reasonText) {
         const btnSnooze = shadow.getElementById("dp-btn-snooze");
         const btnIgnore = shadow.getElementById("dp-btn-ignore");
 
+        if (hardBlock) {
+            btnBreak.innerText = "Leave Site";
+            btnSnooze.style.display = "none";
+            btnIgnore.style.display = "none";
+        } else {
+            btnSnooze.innerText = `Continue for ${snoozeDurationMins}m`;
+        }
+
         btnBreak.addEventListener("click", () => {
             window.top.location.href = "https://www.google.com"; // Redirect away
         });
 
-        btnSnooze.addEventListener("click", () => {
-            closeOverlay(container, mainContainer);
-            // Reset active-session counter so the snooze gives a fresh window
-            activeSessionMs = 0;
-            tabActiveStart = document.hidden ? null : Date.now();
-            scrollCount = 0; // reset scrolls
+        if (!hardBlock) {
+            btnSnooze.addEventListener("click", () => {
+                recordSnoozeContinue(snoozeDurationMins);
+                closeOverlay(container, mainContainer);
+                // Reset active-session counter so the snooze gives a fresh window
+                activeSessionMs = 0;
+                tabActiveStart = document.hidden ? null : Date.now();
+                scrollCount = 0; // reset scrolls
 
-            // Resume only the videos that were playing
-            pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
-            pausedVideos = [];
-        });
+                // Resume only the videos that were playing
+                pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
+                pausedVideos = [];
+            });
 
-        btnIgnore.addEventListener("click", () => {
-            chrome.storage.sync.get(["frictionEnabled"], (res) => {
-                if (res.frictionEnabled) {
-                    btnIgnore.innerText = "Wait 3s...";
-                    btnIgnore.style.pointerEvents = "none";
-                    setTimeout(() => {
+            btnIgnore.addEventListener("click", () => {
+                chrome.storage.sync.get(["frictionEnabled"], (res) => {
+                    if (res.frictionEnabled) {
+                        btnIgnore.innerText = "Wait 3s...";
+                        btnIgnore.style.pointerEvents = "none";
+                        setTimeout(() => {
+                            closeOverlay(container, mainContainer);
+                            pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
+                            pausedVideos = [];
+                        }, 3000);
+                    } else {
                         closeOverlay(container, mainContainer);
                         pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
                         pausedVideos = [];
-                    }, 3000);
-                } else {
-                    closeOverlay(container, mainContainer);
-                    pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
-                    pausedVideos = [];
-                }
+                    }
+                });
             });
-        });
+        }
 
     } catch (err) {
         console.error("Doom Patrol Overlay Injection Failed", err);

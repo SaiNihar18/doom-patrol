@@ -216,6 +216,10 @@ input:checked + .slider:before {
   width: 70px;
 }
 
+.site-limit-select {
+  min-width: 145px;
+}
+
 .hidden {
   display: none;
 }
