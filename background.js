@@ -6,7 +6,7 @@
 
 chrome.runtime.onInstalled.addListener(() => {
   // Set default settings
-  chrome.storage.sync.get(["monitoredSites", "reminderTimeMins", "scrollDetectionEnabled", "overlayEnabled", "frictionEnabled", "siteBlockLimits"], (res) => {
+  chrome.storage.sync.get(["monitoredSites", "reminderTimeMins", "scrollDetectionEnabled", "overlayEnabled", "frictionEnabled", "frictionType", "grayscaleEnabled", "voiceAssistEnabled", "siteBlockLimits"], (res) => {
     if (!res.monitoredSites) {
       chrome.storage.sync.set({
         monitoredSites: {
@@ -26,24 +26,36 @@ chrome.runtime.onInstalled.addListener(() => {
         reminderTimeMins: 7,
         scrollDetectionEnabled: true,
         overlayEnabled: true,
-        frictionEnabled: false // The optional friction challenge
+        frictionEnabled: false,
+        frictionType: "delay",
+        grayscaleEnabled: false,
+        voiceAssistEnabled: false
       });
-    } else if (!res.siteBlockLimits) {
-      chrome.storage.sync.set({
-        siteBlockLimits: {
-          instagram: null,
-          youtubeShorts: null,
-          youtubeVideos: null,
-          twitter: null,
-          reddit: null
-        }
-      });
+    } else {
+      const updates = {};
+      if (res.frictionType === undefined) updates.frictionType = "delay";
+      if (res.grayscaleEnabled === undefined) updates.grayscaleEnabled = false;
+      if (res.voiceAssistEnabled === undefined) updates.voiceAssistEnabled = false;
+      if (Object.keys(updates).length > 0) {
+        chrome.storage.sync.set(updates);
+      }
     }
   });
 
   // Reset daily usage at start
   resetDailyUsage();
 });
+
+// Check on startup/initialization
+checkAndResetDailyUsage();
+
+function checkAndResetDailyUsage() {
+  chrome.storage.local.get(["dateStamp"], (res) => {
+    if (res.dateStamp !== new Date().toDateString()) {
+      resetDailyUsage();
+    }
+  });
+}
 
 function resetDailyUsage() {
   const defaultUsage = {
@@ -59,15 +71,11 @@ function resetDailyUsage() {
   chrome.storage.local.set({ dailyUsage: defaultUsage, dateStamp: new Date().toDateString() });
 }
 
-// Alarm to check if usage needs a midnight reset
-chrome.alarms.create("midnightResetCheck", { periodInMinutes: 60 });
+// Alarm to check if usage needs a midnight reset (checked every 15 minutes)
+chrome.alarms.create("midnightResetCheck", { periodInMinutes: 15 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === "midnightResetCheck") {
-    chrome.storage.local.get(["dateStamp"], (res) => {
-      if (res.dateStamp !== new Date().toDateString()) {
-        resetDailyUsage();
-      }
-    });
+    checkAndResetDailyUsage();
   }
 });

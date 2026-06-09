@@ -9,6 +9,23 @@ let pausedVideos = [];
 let activeSiteLimitMins = null;
 let hardBlockTriggered = false;
 let snoozeDurationMins = 5;
+let frictionEnabled = false;
+let frictionType = "delay";
+let grayscaleEnabled = false;
+let voiceAssistEnabled = false;
+let overlayClosing = false;
+
+function applyGrayscaleFilter(totalForToday) {
+    if (grayscaleEnabled && activeSiteLimitMins) {
+        const progress = totalForToday / activeSiteLimitMins;
+        if (progress >= 0.8) {
+            const val = Math.min(100, Math.round((progress - 0.8) * 500));
+            document.documentElement.style.filter = `grayscale(${val}%)`;
+            return;
+        }
+    }
+    document.documentElement.style.filter = '';
+}
 
 // Active-time tracking (only counts while tab is visible and focused)
 let activeSessionMs = 0;    // accumulated active ms for the reminder timer
@@ -24,6 +41,29 @@ function getActiveSessionMins() {
 function getDailyBucketMins() {
     const live = (dailyBucketStart !== null) ? (Date.now() - dailyBucketStart) : 0;
     return (dailyActiveMs + live) / 60000;
+}
+
+function checkAndResetDailyUsage(callback) {
+    const today = new Date().toDateString();
+    chrome.storage.local.get(["dateStamp", "dailyUsage"], (res) => {
+        if (!res.dateStamp || res.dateStamp !== today) {
+            const defaultUsage = {
+                instagram: 0,
+                youtubeShorts: 0,
+                youtubeVideos: 0,
+                twitter: 0,
+                reddit: 0,
+                snoozeCount: 0,
+                snoozeMinutes: 0,
+                total: 0
+            };
+            chrome.storage.local.set({ dailyUsage: defaultUsage, dateStamp: today }, () => {
+                if (callback) callback(defaultUsage);
+            });
+        } else {
+            if (callback) callback(res.dailyUsage || {});
+        }
+    });
 }
 
 const memes = ["memes/stop1.jpg", "memes/stop2.jpg", "memes/stop3.jpg"];
@@ -86,12 +126,16 @@ function shouldTrackSite(monitoredSites, siteKey, siteBlockLimits) {
 }
 
 // Load settings
-chrome.storage.sync.get(["monitoredSites", "siteBlockLimits", "reminderTimeMins", "scrollDetectionEnabled", "overlayEnabled"], (res) => {
+chrome.storage.sync.get(["monitoredSites", "siteBlockLimits", "reminderTimeMins", "scrollDetectionEnabled", "overlayEnabled", "frictionEnabled", "frictionType", "grayscaleEnabled", "voiceAssistEnabled"], (res) => {
     if (shouldTrackSite(res.monitoredSites, activeSite, res.siteBlockLimits)) {
         const siteMonitored = isSiteMonitored(res.monitoredSites, activeSite);
         activeSiteLimitMins = getSiteBlockLimit(res.siteBlockLimits, activeSite);
         const reminderMins = parseInt(res.reminderTimeMins, 10);
         snoozeDurationMins = (!isNaN(reminderMins) && reminderMins > 0) ? reminderMins : 7;
+        frictionEnabled = !!res.frictionEnabled;
+        frictionType = res.frictionType || "delay";
+        grayscaleEnabled = !!res.grayscaleEnabled;
+        voiceAssistEnabled = !!res.voiceAssistEnabled;
 
         // Start counters only if the tab is already visible
         if (!document.hidden) {
@@ -118,19 +162,21 @@ chrome.storage.sync.get(["monitoredSites", "siteBlockLimits", "reminderTimeMins"
             }
         });
 
-        setInterval(updateDailyUsage, 60000); // 1-minute tally
+        checkAndResetDailyUsage(() => {
+            setInterval(updateDailyUsage, 60000); // 1-minute tally
 
-        if (siteMonitored && res.scrollDetectionEnabled) {
-            window.addEventListener('scroll', handleScroll, { passive: true });
-            window.addEventListener('wheel', handleScroll, { passive: true });
-        }
+            if (siteMonitored && res.scrollDetectionEnabled) {
+                window.addEventListener('scroll', handleScroll, { passive: true });
+                window.addEventListener('wheel', handleScroll, { passive: true });
+            }
 
-        if (siteMonitored && res.overlayEnabled) {
-            setInterval(() => checkTimeLimit(snoozeDurationMins), 30000);
-        }
+            if (siteMonitored && res.overlayEnabled) {
+                setInterval(() => checkTimeLimit(snoozeDurationMins), 30000);
+            }
 
-        checkSiteBlockLimit();
-        setInterval(checkSiteBlockLimit, 20000);
+            checkSiteBlockLimit();
+            setInterval(checkSiteBlockLimit, 20000);
+        });
     }
 });
 
@@ -179,8 +225,7 @@ function updateDailyUsage() {
     dailyActiveMs = 0;
     dailyBucketStart = document.hidden ? null : Date.now();
 
-    chrome.storage.local.get(["dailyUsage"], (res) => {
-        let usage = res.dailyUsage || { total: 0 };
+    checkAndResetDailyUsage((usage) => {
         if (!usage[activeSite]) usage[activeSite] = 0;
 
         usage[activeSite] += 1;
@@ -194,21 +239,40 @@ function updateDailyUsage() {
 }
 
 function checkSiteBlockLimit() {
-    if (!activeSite || hardBlockTriggered) return;
+    if (!activeSite) return;
     if (activeSiteLimitMins === null || document.hidden) return;
 
-    chrome.storage.local.get(["dailyUsage"], (res) => {
-        const usage = res.dailyUsage || {};
+    checkAndResetDailyUsage((usage) => {
         const usedMins = usage[activeSite] || 0;
         const inProgressMins = getDailyBucketMins();
         const totalForToday = usedMins + inProgressMins;
 
+        applyGrayscaleFilter(totalForToday);
+
         if (totalForToday >= activeSiteLimitMins) {
-            hardBlockTriggered = true;
-            triggerIntervention(
-                `Daily limit reached.`,
-                { hardBlock: true }
-            );
+            if (!hardBlockTriggered) {
+                hardBlockTriggered = true;
+                triggerIntervention(
+                    `Daily limit reached.`,
+                    { hardBlock: true }
+                );
+            }
+        } else {
+            applyGrayscaleFilter(0);
+            if (hardBlockTriggered) {
+                hardBlockTriggered = false;
+                const container = document.getElementById("doom-patrol-root");
+                if (container) {
+                    const mainContainer = container.shadowRoot ? container.shadowRoot.getElementById("doom-patrol-container") : null;
+                    if (mainContainer) {
+                        closeOverlay(container, mainContainer);
+                    } else {
+                        container.remove();
+                    }
+                }
+                pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
+                pausedVideos = [];
+            }
         }
     });
 }
@@ -237,8 +301,7 @@ function getRandomItem(arr) {
 
 function recordSnoozeContinue(extraMins) {
     const minutesToAdd = (!isNaN(extraMins) && extraMins > 0) ? extraMins : 5;
-    chrome.storage.local.get(["dailyUsage"], (res) => {
-        const usage = res.dailyUsage || {};
+    checkAndResetDailyUsage((usage) => {
         usage.snoozeCount = (usage.snoozeCount || 0) + 1;
         usage.snoozeMinutes = (usage.snoozeMinutes || 0) + minutesToAdd;
         chrome.storage.local.set({ dailyUsage: usage });
@@ -249,14 +312,36 @@ async function triggerIntervention(reasonText, options = {}) {
     if (document.getElementById("doom-patrol-root")) return; // Already showing
     const hardBlock = !!options.hardBlock;
 
-    // Pause only currently playing videos and save them
+    // Aggressively pause all videos and keep them paused while overlay is active
     pausedVideos = [];
-    document.querySelectorAll('video').forEach(v => {
-        if (!v.paused) {
-            pausedVideos.push(v);
-            v.pause();
+    const pauseAllPlaying = () => {
+        if (overlayClosing) return;
+        document.querySelectorAll('video').forEach(v => {
+            if (!v.paused) {
+                if (!pausedVideos.includes(v)) pausedVideos.push(v);
+                v.pause();
+            }
+        });
+    };
+    pauseAllPlaying();
+
+    // Intercept any video that tries to auto-play while overlay is showing
+    const videoPauseHandler = (e) => {
+        if (document.getElementById("doom-patrol-root") && !overlayClosing) {
+            e.target.pause();
         }
-    });
+    };
+    document.addEventListener('play', videoPauseHandler, true);
+
+    // Polling fallback: re-pause every 500ms while overlay is visible
+    const videoPauseInterval = setInterval(() => {
+        if (!document.getElementById("doom-patrol-root") || overlayClosing) {
+            clearInterval(videoPauseInterval);
+            document.removeEventListener('play', videoPauseHandler, true);
+            return;
+        }
+        pauseAllPlaying();
+    }, 500);
 
     const container = document.createElement('div');
     container.id = "doom-patrol-root";
@@ -316,6 +401,22 @@ async function triggerIntervention(reasonText, options = {}) {
         }
         imgEl.src = chrome.runtime.getURL(randomMeme);
 
+        // Voice speech synthesis
+        if (voiceAssistEnabled && typeof window.speechSynthesis !== 'undefined') {
+            window.speechSynthesis.cancel();
+            let speakText = reasonText;
+            if (hardBlock) {
+                const hardBlockCopy2 = getHardBlockCopy(activeSite, activeSiteLimitMins);
+                speakText = hardBlockCopy2.title + ". " + hardBlockCopy2.message;
+            } else {
+                speakText = reasonText + ". " + randomRoast;
+            }
+            const utterance = new SpeechSynthesisUtterance(speakText);
+            utterance.rate = 1.05;
+            utterance.pitch = 0.95;
+            window.speechSynthesis.speak(utterance);
+        }
+
         // Fade in
         requestAnimationFrame(() => {
             mainContainer.classList.add("visible");
@@ -347,27 +448,85 @@ async function triggerIntervention(reasonText, options = {}) {
                 tabActiveStart = document.hidden ? null : Date.now();
                 scrollCount = 0; // reset scrolls
 
-                // Resume only the videos that were playing
                 pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
                 pausedVideos = [];
             });
 
             btnIgnore.addEventListener("click", () => {
-                chrome.storage.sync.get(["frictionEnabled"], (res) => {
-                    if (res.frictionEnabled) {
-                        btnIgnore.innerText = "Wait 3s...";
-                        btnIgnore.style.pointerEvents = "none";
-                        setTimeout(() => {
-                            closeOverlay(container, mainContainer);
-                            pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
-                            pausedVideos = [];
-                        }, 3000);
+                if (frictionEnabled) {
+                    const buttonsLayout = shadow.getElementById("dp-buttons-layout");
+                    if (buttonsLayout) buttonsLayout.classList.add("hidden");
+
+                    const challengeContainer = shadow.getElementById("dp-challenge-container");
+                    const challengeBody = shadow.getElementById("dp-challenge-body");
+                    challengeContainer.classList.remove("hidden");
+
+                    if (frictionType === "breathing") {
+                        challengeBody.innerHTML = `
+                            <div class="dp-challenge-instructions">Let's take a mindful breath to center ourselves.</div>
+                            <div class="dp-breathing-circle-wrapper">
+                                <div class="dp-breathing-circle"></div>
+                            </div>
+                            <div class="dp-challenge-text-indicator" id="dp-breathing-timer">Breathe with the circle... 5s</div>
+                        `;
+                        let secondsLeft = 5;
+                        const interval = setInterval(() => {
+                            secondsLeft--;
+                            const timerText = shadow.getElementById("dp-breathing-timer");
+                            if (timerText) timerText.innerText = `Breathe with the circle... ${secondsLeft}s`;
+                            if (secondsLeft <= 0) {
+                                clearInterval(interval);
+                                completeFrictionUnlock(container, mainContainer);
+                            }
+                        }, 1000);
+                    } else if (frictionType === "typing") {
+                        const phrases = [
+                            "I am in control of my scrolling.",
+                            "Doom scrolling is a trap.",
+                            "Mind over reels.",
+                            "Attention is my property.",
+                            "I will put down my phone now."
+                        ];
+                        const phrase = phrases[Math.floor(Math.random() * phrases.length)];
+                        challengeBody.innerHTML = `
+                            <div class="dp-challenge-instructions">Type the exact phrase below to unlock:</div>
+                            <div class="dp-challenge-phrase">${phrase}</div>
+                            <input type="text" id="dp-challenge-input" class="dp-challenge-input" placeholder="Type here..." />
+                        `;
+                        requestAnimationFrame(() => {
+                            const inputField = shadow.getElementById("dp-challenge-input");
+                            if (inputField) {
+                                inputField.focus();
+                                inputField.addEventListener("input", (e) => {
+                                    if (e.target.value.trim() === phrase) {
+                                        inputField.classList.add("correct");
+                                        setTimeout(() => {
+                                            completeFrictionUnlock(container, mainContainer);
+                                        }, 400);
+                                    }
+                                });
+                            }
+                        });
                     } else {
-                        closeOverlay(container, mainContainer);
-                        pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
-                        pausedVideos = [];
+                        // delay countdown
+                        challengeBody.innerHTML = `
+                            <div class="dp-challenge-instructions">Slowing down your impulse. Waiting...</div>
+                            <div class="dp-challenge-text-indicator" id="dp-delay-timer">3s</div>
+                        `;
+                        let secondsLeft = 3;
+                        const interval = setInterval(() => {
+                            secondsLeft--;
+                            const timerText = shadow.getElementById("dp-delay-timer");
+                            if (timerText) timerText.innerText = `${secondsLeft}s`;
+                            if (secondsLeft <= 0) {
+                                clearInterval(interval);
+                                completeFrictionUnlock(container, mainContainer);
+                            }
+                        }, 1000);
                     }
-                });
+                } else {
+                    completeFrictionUnlock(container, mainContainer);
+                }
             });
         }
 
@@ -377,6 +536,78 @@ async function triggerIntervention(reasonText, options = {}) {
 }
 
 function closeOverlay(container, mainContainer) {
+    overlayClosing = true;
     mainContainer.classList.remove("visible");
-    setTimeout(() => container.remove(), 500);
+    setTimeout(() => {
+        container.remove();
+        overlayClosing = false;
+    }, 500);
 }
+
+function completeFrictionUnlock(container, mainContainer) {
+    closeOverlay(container, mainContainer);
+    pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
+    pausedVideos = [];
+}
+
+// Keep all open tabs in sync when limits or usage changes (e.g. settings updates or daily resets)
+chrome.storage.onChanged.addListener((changes, namespace) => {
+    if (namespace === "local") {
+        if (changes.dailyUsage) {
+            const newUsage = changes.dailyUsage.newValue || {};
+            const usedMins = newUsage[activeSite] || 0;
+            const inProgressMins = getDailyBucketMins();
+            const totalForToday = usedMins + inProgressMins;
+
+            if (activeSiteLimitMins !== null && totalForToday >= activeSiteLimitMins) {
+                applyGrayscaleFilter(totalForToday);
+                if (!hardBlockTriggered) {
+                    hardBlockTriggered = true;
+                    triggerIntervention(
+                        `Daily limit reached.`,
+                        { hardBlock: true }
+                    );
+                }
+            } else {
+                applyGrayscaleFilter(0);
+                if (hardBlockTriggered) {
+                    hardBlockTriggered = false;
+                    const container = document.getElementById("doom-patrol-root");
+                    if (container) {
+                        const mainContainer = container.shadowRoot ? container.shadowRoot.getElementById("doom-patrol-container") : null;
+                        if (mainContainer) {
+                            closeOverlay(container, mainContainer);
+                        } else {
+                            container.remove();
+                        }
+                    }
+                    pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
+                    pausedVideos = [];
+                }
+            }
+        }
+    }
+    if (namespace === "sync") {
+        if (changes.siteBlockLimits) {
+            activeSiteLimitMins = getSiteBlockLimit(changes.siteBlockLimits.newValue, activeSite);
+            checkSiteBlockLimit();
+        }
+        if (changes.reminderTimeMins) {
+            const reminderMins = parseInt(changes.reminderTimeMins.newValue, 10);
+            snoozeDurationMins = (!isNaN(reminderMins) && reminderMins > 0) ? reminderMins : 7;
+        }
+        if (changes.frictionEnabled) {
+            frictionEnabled = !!changes.frictionEnabled.newValue;
+        }
+        if (changes.frictionType) {
+            frictionType = changes.frictionType.newValue || "delay";
+        }
+        if (changes.grayscaleEnabled) {
+            grayscaleEnabled = !!changes.grayscaleEnabled.newValue;
+            checkSiteBlockLimit();
+        }
+        if (changes.voiceAssistEnabled) {
+            voiceAssistEnabled = !!changes.voiceAssistEnabled.newValue;
+        }
+    }
+});

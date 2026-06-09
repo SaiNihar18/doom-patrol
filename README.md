@@ -1,98 +1,131 @@
 <div align="center">
-  <img src="icons/icon128.png" alt="Doom Patrol Logo" width="128" />
-  <h1>🚨 Doom Patrol</h1>
-  <p><b>A highly-polished, privacy-first Chrome Extension that interrupts doom-scrolling with memes.</b></p>
+  <img src="icons/Logo.png" alt="Doom Patrol" width="160" />
+  <h1>Doom Patrol</h1>
+  <p><b>Your browser's scroll police — interrupting doom-scrolling with memes, roasts, and mindfulness.</b></p>
+  <br/>
+  <img src="https://img.shields.io/badge/Platform-Chrome-4285F4?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome" />
+  <img src="https://img.shields.io/badge/Manifest-V3-34D399?style=flat-square" alt="Manifest V3" />
+  <img src="https://img.shields.io/badge/Privacy-100%25_Local-a78bfa?style=flat-square&logo=shieldsdotio&logoColor=white" alt="Privacy" />
 </div>
 
 ---
 
-## 📖 Overview
+## Overview
 
-**Doom Patrol** acts as a hilarious, memetic "scroll police" for your browser. It monitors your behavior on highly addictive platforms (like Instagram Reels and YouTube Shorts) and interrupts continuous, mindless scrolling with a sleek glassmorphism overlay featuring a random meme and a funny roast.
+**Doom Patrol** monitors your behavior on highly addictive platforms — Instagram Reels, YouTube Shorts, X (Twitter), Reddit — and intervenes when you spiral into mindless scrolling. It delivers a sleek, glassmorphism overlay packed with a random meme, a witty roast, and actionable buttons to break or continue your session.
 
-### ✨ Key Features
-
-- **Smart Velocity Tracking**: Detects rapid swiping/scrolling bursts (>20 rapid events) and intervenes early before your time threshold is hit.
-- **Continuous Time Limits**: Choose preset limits (5m, 10m, 30m) or set a custom minute tracker.
-- **Hardcore Friction Mode**: Forces you to wait 3 seconds before you can click the 'Dismiss' button on overlays, breaking the habit loop.
-- **Premium UX/UI**: Built with a sleek, 3D dark-mode aesthetic inspired by top-tier developer platforms (Linear, Vercel). The overlay uses a **Shadow DOM** to prevent the host site's CSS (like Instagram's dark mode) from breaking the UI.
-- **100% Privacy Focused**: Runs entirely on your local device. No telemetry, no external API calls, and zero tracking data leaves your browser. 
+Everything runs **100% locally**. Zero telemetry, zero external API calls, zero data leaving your browser.
 
 ---
 
-## 🛠️ Installation (For Developers & Users)
+## Core Features
 
-Since this extension is not currently on the Chrome Web Store, you can easily load it into your browser manually (unpacked).
-
-### Step 1: Clone or Download
-1. Clone this repository to your local machine:
-   ```bash
-   git clone https://github.com/your-username/doom-patrol.git
-   ```
-2. Or, click the **Code** button and select **Download ZIP**, then extract the folder on your computer.
-
-### Step 2: Load into Chrome
-1. Open Google Chrome.
-2. In the URL bar, navigate to: `chrome://extensions/`
-3. In the top right corner, toggle **Developer mode** to ON.
-4. Click the **Load unpacked** button that appears in the top left.
-5. Select the `doom-patrol` directory (the folder containing the `manifest.json` file).
-
-*Boom! Doom Patrol is now actively protecting your attention span.* 🎉
+| Feature | Description |
+|---|---|
+| **Smart Time Tracking** | Per-site usage timers that persist across tabs and survive browser restarts. Automatic daily reset at midnight. |
+| **Scroll Velocity Detection** | Detects rapid swiping bursts (>20 rapid events) and intervenes *before* your time threshold is hit. |
+| **Meme Interventions** | Full-screen glassmorphism overlay with a random meme and roast message. Uses a Shadow DOM for CSS isolation. |
+| **Per-Site Daily Limits** | Set individual minute limits for each platform. Hard-block the feed when you hit the cap. |
+| **Snooze / Continue** | Grant yourself a configurable 5-minute extension — but Doom Patrol keeps count. |
+| **Privacy First** | Uses only `chrome.storage.sync` and `chrome.storage.local`. Nothing ever leaves your machine. |
 
 ---
 
-## ⚙️ How to Configure
+## Optional Power-Ups
 
-1. Click the **Puzzle Piece icon** in your Chrome toolbar.
-2. Pin **Doom Patrol** to your toolbar for easy access.
-3. Click the shiny neon Siren icon to view your daily usage dashboard.
-4. Click **Configure Monitor** to open the settings.
-5. From here, you can toggle which sites to track, change your time thresholds (or enter a custom one), and enable **Friction Protocol**.
+These features are **disabled by default** and can be toggled on in **Settings**:
+
+### 🧱 Friction Protocol
+Adds a mindfulness challenge before you can dismiss an overlay. Choose your style:
+- **Countdown Delay** — 3-second impulse cooldown.
+- **Mindful Typing** — Type an exact mindful phrase to proceed.
+- **Guided Breathing** — 5-second breathing exercise with an animated visual guide.
+
+### 🎨 Grayscale Feed Fading
+Gradually desaturates the feed as you approach your daily limit, making the content less visually rewarding.
+
+### 🔊 Voice Assist
+Uses the browser's built-in speech synthesis to read the intervention roast aloud — instantly breaking the scroll trance.
 
 ---
 
-## 📁 Repository Structure
+## Installation
+
+> **Note:** Doom Patrol is not on the Chrome Web Store. Install it as an unpacked extension.
+
+### 1. Get the Code
+```bash
+git clone https://github.com/your-username/doom-patrol.git
+```
+Or download and extract the ZIP from the repository.
+
+### 2. Load into Chrome
+1. Navigate to `chrome://extensions/`
+2. Enable **Developer mode** (top-right toggle)
+3. Click **Load unpacked**
+4. Select the `doom-patrol` folder (the one containing `manifest.json`)
+
+✅ Done. Doom Patrol is now active.
+
+---
+
+## Configuration
+
+1. Click the **Doom Patrol** icon in your Chrome toolbar to view your daily usage dashboard.
+2. Click the **⚙ gear icon** to open **Settings**.
+3. From Settings you can:
+   - Toggle which platforms to monitor
+   - Set per-site daily time limits
+   - Choose your reminder threshold
+   - Enable optional features (Friction, Grayscale, Voice)
+
+---
+
+## Project Structure
 
 ```text
-├── background.js         # Service worker tracking timers/alarms
-├── content.js            # Content script tracking scroll velocity & injecting UI
-├── manifest.json         # Extension Manifest V3 definition
-├── popup                 # Dashboard UI
+doom-patrol/
+├── manifest.json           Manifest V3 configuration
+├── background.js           Service worker: alarms, timers, daily resets
+├── content.js              Content script: scroll tracking, overlay injection
+├── popup/                  Extension popup (usage dashboard)
 │   ├── popup.html
 │   ├── popup.css
 │   └── popup.js
-├── settings              # Configuration Menu
+├── settings/               Options page (Sentinel HQ)
 │   ├── settings.html
 │   ├── settings.css
 │   └── settings.js
-├── ui                    # The Shadow DOM Intervention Overlay
+├── ui/                     Shadow DOM intervention overlay
 │   ├── overlay.html
 │   └── overlay.css
-├── memes                 # Local meme images (.jpg / .png)
-└── icons                 # Extension logos
+├── memes/                  Local meme images
+└── icons/                  Extension logos & companion assets
 ```
 
 ---
 
-## 🔒 Do I need a `.env` file?
+## Tech Stack
 
-**No.** Doom Patrol does not require a `.env` file. Because this extension is completely privacy-focused, it does not communicate with external databases, servers, or APIs. It relies entirely on the local `chrome.storage.sync` and `chrome.storage.local` APIs built into the browser. 
-
----
-
-## 🤝 Contributing
-
-Want to add TikTok support? Got better memes? Feel free to open a Pull Request!
-
-1. Fork the Project
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the Branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
+- **Manifest V3** — Modern Chrome extension architecture
+- **Shadow DOM** — CSS-isolated overlays that won't break on any website
+- **Web Speech API** — Optional voice synthesis for audio alerts
+- **chrome.storage** — Persistent, cross-tab state management
+- **Zero dependencies** — No npm, no build step, no frameworks
 
 ---
 
-## 📜 License
+## Contributing
 
-Distributed under the MIT License. See `LICENSE` for more information.
+Got better memes? Want to add TikTok support? PRs welcome.
+
+1. Fork the repo
+2. Create a feature branch (`git checkout -b feature/amazing`)
+3. Commit your changes
+4. Push and open a Pull Request
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE) for details.

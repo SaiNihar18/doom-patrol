@@ -3,16 +3,19 @@
 <head>
   <meta charset="utf-8">
   <title>Doom Patrol Configuration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="settings.css">
 </head>
 <body>
   <div class="container">
     <div class="header">
       <div class="brand">
-        <span class="indicator"></span>
-        <h1>Configuration</h1>
+        <img src="../icons/Logo.png" alt="Doom Patrol Logo" class="brand-logo">
+        <h1>DOOM PATROL</h1>
       </div>
-      <div class="version">v1.0.0</div>
+      <div class="version">v1.1.0</div>
     </div>
 
     <div class="privacy-notice">
@@ -23,166 +26,227 @@
       </div>
     </div>
 
-    <div class="section">
-      <h2>Target Monitors</h2>
-      <p class="desc">Select which feeds to track. YouTube Shorts is enabled by default; normal YouTube videos are optional.</p>
-      
-      <div class="card-list">
-        <div class="setting-item">
-          <div class="setting-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
-            Instagram Reels
+    <div class="main-layout">
+      <div class="settings-form">
+        <div class="section">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            Target Monitors
+          </h2>
+          <p class="desc">Select which feeds to track. YouTube Shorts is enabled by default; normal YouTube videos are optional.</p>
+          
+          <div class="card-list">
+            <div class="setting-item">
+              <div class="setting-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                Instagram Reels
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="site-instagram">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-item border-top">
+              <div class="setting-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
+                YouTube Shorts
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="site-youtube-shorts">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-item border-top">
+              <div class="setting-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
+                YouTube Videos
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="site-youtube-videos">
+                <span class="slider"></span>
+              </label>
+            </div>
           </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="site-instagram">
-            <span class="slider"></span>
-          </label>
         </div>
 
-        <div class="setting-item border-top">
-          <div class="setting-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
-            YouTube Shorts
+        <div class="section">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            Daily Block Limits
+          </h2>
+          <p class="desc">Set per-site daily limits in minutes. Choose No limit to keep a site unrestricted.</p>
+
+          <div class="card-list">
+            <div class="setting-item align-top">
+              <div class="setting-info">
+                <div class="setting-title">Instagram Reels Limit</div>
+                <div class="setting-desc">Block Instagram once today's active usage reaches this value.</div>
+              </div>
+              <div class="input-group">
+                <select id="limit-instagram-select" class="dropdown site-limit-select">
+                  <option value="none">No limit</option>
+                  <option value="15">15 Minutes</option>
+                  <option value="30">30 Minutes</option>
+                  <option value="45">45 Minutes</option>
+                  <option value="60">60 Minutes</option>
+                  <option value="90">90 Minutes</option>
+                  <option value="120">120 Minutes</option>
+                  <option value="custom">Custom...</option>
+                </select>
+                <input type="number" id="limit-instagram-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
+              </div>
+            </div>
+
+            <div class="setting-item align-top border-top">
+              <div class="setting-info">
+                <div class="setting-title">YouTube Shorts Limit</div>
+                <div class="setting-desc">Block YouTube Shorts after this many active minutes today.</div>
+              </div>
+              <div class="input-group">
+                <select id="limit-youtube-shorts-select" class="dropdown site-limit-select">
+                  <option value="none">No limit</option>
+                  <option value="15">15 Minutes</option>
+                  <option value="30">30 Minutes</option>
+                  <option value="45">45 Minutes</option>
+                  <option value="60">60 Minutes</option>
+                  <option value="90">90 Minutes</option>
+                  <option value="120">120 Minutes</option>
+                  <option value="custom">Custom...</option>
+                </select>
+                <input type="number" id="limit-youtube-shorts-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
+              </div>
+            </div>
+
+            <div class="setting-item align-top border-top">
+              <div class="setting-info">
+                <div class="setting-title">YouTube Videos Limit</div>
+                <div class="setting-desc">Block regular YouTube watch pages after this many active minutes today.</div>
+              </div>
+              <div class="input-group">
+                <select id="limit-youtube-videos-select" class="dropdown site-limit-select">
+                  <option value="none">No limit</option>
+                  <option value="15">15 Minutes</option>
+                  <option value="30">30 Minutes</option>
+                  <option value="45">45 Minutes</option>
+                  <option value="60">60 Minutes</option>
+                  <option value="90">90 Minutes</option>
+                  <option value="120">120 Minutes</option>
+                  <option value="custom">Custom...</option>
+                </select>
+                <input type="number" id="limit-youtube-videos-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
+              </div>
+            </div>
           </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="site-youtube-shorts">
-            <span class="slider"></span>
-          </label>
         </div>
 
-        <div class="setting-item border-top">
-          <div class="setting-title">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon></svg>
-            YouTube Videos
+        <div class="section">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            Intervention Logic
+          </h2>
+          
+          <div class="card-list">
+            <div class="setting-item align-top">
+              <div class="setting-info">
+                <div class="setting-title">Enable Interventions</div>
+                <div class="setting-desc">Master toggle to turn the visual memetic overlay on or off. Updates tracking will still work silently.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="toggle-overlay">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-item align-top border-top">
+              <div class="setting-info">
+                <div class="setting-title">Time Threshold</div>
+                <div class="setting-desc">How many continuous minutes trigger an intervention? Select custom to type an exact limit.</div>
+              </div>
+              <div class="input-group">
+                <select id="time-limit-select" class="dropdown">
+                  <option value="5">5 Minutes</option>
+                  <option value="7">7 Minutes</option>
+                  <option value="10">10 Minutes</option>
+                  <option value="15">15 Minutes</option>
+                  <option value="30">30 Minutes</option>
+                  <option value="custom">Custom...</option>
+                </select>
+                <input type="number" id="time-limit-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
+              </div>
+            </div>
+
+            <div class="setting-item align-top border-top">
+              <div class="setting-info">
+                <div class="setting-title">Velocity Tracking</div>
+                <div class="setting-desc">Detect rapid swiping/scrolling bursts (>20 rapid events) and intervene early before time threshold.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="toggle-scroll-detect">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-item align-top border-top">
+              <div class="setting-info">
+                <div class="setting-title">Friction Challenge</div>
+                <div class="setting-desc">Forces you to complete a challenge before dismissing overlays to build mindfulness.</div>
+              </div>
+              <div class="input-group-vertical">
+                <label class="toggle-switch">
+                  <input type="checkbox" id="toggle-friction">
+                  <span class="slider"></span>
+                </label>
+                <select id="friction-type" class="dropdown hidden margin-top-sm">
+                  <option value="delay">3s Countdown Delay</option>
+                  <option value="typing">Mindful Typing Test</option>
+                  <option value="breathing">5s Deep Breathing Guide</option>
+                </select>
+              </div>
+            </div>
           </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="site-youtube-videos">
-            <span class="slider"></span>
-          </label>
+        </div>
+
+        <div class="section">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+            Advanced Deterrents
+          </h2>
+          <p class="desc">Enable psychological friction methods to break automatic habits.</p>
+
+          <div class="card-list">
+            <div class="setting-item align-top">
+              <div class="setting-info">
+                <div class="setting-title">Grayscale Feed Fading</div>
+                <div class="setting-desc">Gradually fades the feed to black-and-white as you approach 80% or more of your daily limit.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="toggle-grayscale">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="setting-item align-top border-top">
+              <div class="setting-info">
+                <div class="setting-title">Voice Assist Alerts</div>
+                <div class="setting-desc">Uses system text-to-speech to read roasts aloud on intervention, interrupting scrolling trance.</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="toggle-voice-assist">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div class="section">
-      <h2>Daily Block Limits</h2>
-      <p class="desc">Set per-site daily limits in minutes. Choose No limit to keep a site unrestricted.</p>
-
-      <div class="card-list">
-        <div class="setting-item align-top">
-          <div class="setting-info">
-            <div class="setting-title">Instagram Reels Limit</div>
-            <div class="setting-desc">Block Instagram once today's active usage reaches this value.</div>
-          </div>
-          <div class="input-group">
-            <select id="limit-instagram-select" class="dropdown site-limit-select">
-              <option value="none">No limit</option>
-              <option value="15">15 Minutes</option>
-              <option value="30">30 Minutes</option>
-              <option value="45">45 Minutes</option>
-              <option value="60">60 Minutes</option>
-              <option value="90">90 Minutes</option>
-              <option value="120">120 Minutes</option>
-              <option value="custom">Custom...</option>
-            </select>
-            <input type="number" id="limit-instagram-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
-          </div>
-        </div>
-
-        <div class="setting-item align-top border-top">
-          <div class="setting-info">
-            <div class="setting-title">YouTube Shorts Limit</div>
-            <div class="setting-desc">Block YouTube Shorts after this many active minutes today.</div>
-          </div>
-          <div class="input-group">
-            <select id="limit-youtube-shorts-select" class="dropdown site-limit-select">
-              <option value="none">No limit</option>
-              <option value="15">15 Minutes</option>
-              <option value="30">30 Minutes</option>
-              <option value="45">45 Minutes</option>
-              <option value="60">60 Minutes</option>
-              <option value="90">90 Minutes</option>
-              <option value="120">120 Minutes</option>
-              <option value="custom">Custom...</option>
-            </select>
-            <input type="number" id="limit-youtube-shorts-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
-          </div>
-        </div>
-
-        <div class="setting-item align-top border-top">
-          <div class="setting-info">
-            <div class="setting-title">YouTube Videos Limit</div>
-            <div class="setting-desc">Block regular YouTube watch pages after this many active minutes today.</div>
-          </div>
-          <div class="input-group">
-            <select id="limit-youtube-videos-select" class="dropdown site-limit-select">
-              <option value="none">No limit</option>
-              <option value="15">15 Minutes</option>
-              <option value="30">30 Minutes</option>
-              <option value="45">45 Minutes</option>
-              <option value="60">60 Minutes</option>
-              <option value="90">90 Minutes</option>
-              <option value="120">120 Minutes</option>
-              <option value="custom">Custom...</option>
-            </select>
-            <input type="number" id="limit-youtube-videos-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="section">
-      <h2>Intervention Logic</h2>
-      
-      <div class="card-list">
-        <div class="setting-item align-top">
-          <div class="setting-info">
-            <div class="setting-title">Enable Interventions</div>
-            <div class="setting-desc">Master toggle to turn the visual memetic overlay on or off. Updates tracking will still work silently.</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="toggle-overlay">
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-item align-top border-top">
-          <div class="setting-info">
-            <div class="setting-title">Time Threshold</div>
-            <div class="setting-desc">How many continuous minutes trigger an intervention? Select custom to type an exact limit.</div>
-          </div>
-          <div class="input-group">
-            <select id="time-limit-select" class="dropdown">
-              <option value="5">5 Minutes</option>
-              <option value="7">7 Minutes</option>
-              <option value="10">10 Minutes</option>
-              <option value="15">15 Minutes</option>
-              <option value="30">30 Minutes</option>
-              <option value="custom">Custom...</option>
-            </select>
-            <input type="number" id="time-limit-custom" class="input-text hidden" min="1" max="1440" placeholder="Mins">
-          </div>
-        </div>
-
-        <div class="setting-item align-top border-top">
-          <div class="setting-info">
-            <div class="setting-title">Velocity Tracking</div>
-            <div class="setting-desc">Detect rapid swiping/scrolling bursts (>20 rapid events) and intervene early before time threshold.</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="toggle-scroll-detect">
-            <span class="slider"></span>
-          </label>
-        </div>
-
-        <div class="setting-item align-top border-top">
-          <div class="setting-info">
-            <div class="setting-title">Friction Protocol</div>
-            <div class="setting-desc">Forces you to wait 3 seconds before clicking the 'Dismiss' button on overlays.</div>
-          </div>
-          <label class="toggle-switch">
-            <input type="checkbox" id="toggle-friction">
-            <span class="slider"></span>
-          </label>
+      <div class="settings-companion-card">
+        <img src="../icons/Settings_Section.png" alt="Doom Patrol Sentinel" class="companion-settings-img">
+        <h3>Patrol Sentinel HQ</h3>
+        <p class="hq-text">"Modern social media feeds are designed to feel like bottomless wells. We are here to prove they have a bottom."</p>
+        <div class="hq-status">
+          <span class="hq-indicator"></span> Standby Sentinel Mode
         </div>
       </div>
     </div>

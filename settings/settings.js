@@ -13,6 +13,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const elTimeCustom = document.getElementById('time-limit-custom');
     const elScrollDetect = document.getElementById('toggle-scroll-detect');
     const elFriction = document.getElementById('toggle-friction');
+    const elFrictionType = document.getElementById('friction-type');
+    const elGrayscale = document.getElementById('toggle-grayscale');
+    const elVoiceAssist = document.getElementById('toggle-voice-assist');
     const btnSave = document.getElementById('btn-save');
     const saveMsg = document.getElementById('save-msg');
 
@@ -74,6 +77,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Toggle visibility of friction challenge type dropdown
+    elFriction.addEventListener('change', (e) => {
+        if (e.target.checked) {
+            elFrictionType.classList.remove('hidden');
+        } else {
+            elFrictionType.classList.add('hidden');
+        }
+    });
+
     // Load existing configuration
     chrome.storage.sync.get([
       "monitoredSites", 
@@ -81,7 +93,10 @@ document.addEventListener('DOMContentLoaded', () => {
       "reminderTimeMins", 
       "scrollDetectionEnabled", 
       "overlayEnabled",
-      "frictionEnabled"
+      "frictionEnabled",
+      "frictionType",
+      "grayscaleEnabled",
+      "voiceAssistEnabled"
     ], (res) => {
       if (res.monitoredSites) {
         elInsta.checked = !!res.monitoredSites.instagram;
@@ -103,6 +118,17 @@ document.addEventListener('DOMContentLoaded', () => {
       elOverlay.checked = res.overlayEnabled !== false; // default true
       elScrollDetect.checked = res.scrollDetectionEnabled !== false;
       elFriction.checked = !!res.frictionEnabled;
+
+      // Update friction type select visibility and value
+      if (res.frictionEnabled) {
+          elFrictionType.classList.remove('hidden');
+      } else {
+          elFrictionType.classList.add('hidden');
+      }
+      elFrictionType.value = res.frictionType || 'delay';
+      
+      elGrayscale.checked = !!res.grayscaleEnabled;
+      elVoiceAssist.checked = !!res.voiceAssistEnabled;
 
       // Handle custom vs preset time loading
       const savedTime = res.reminderTimeMins || 7;
@@ -148,7 +174,10 @@ document.addEventListener('DOMContentLoaded', () => {
         reminderTimeMins: finalTime,
         scrollDetectionEnabled: elScrollDetect.checked,
         overlayEnabled: elOverlay.checked,
-        frictionEnabled: elFriction.checked
+        frictionEnabled: elFriction.checked,
+        frictionType: elFrictionType.value,
+        grayscaleEnabled: elGrayscale.checked,
+        voiceAssistEnabled: elVoiceAssist.checked
       };
   
       chrome.storage.sync.set(config, () => {

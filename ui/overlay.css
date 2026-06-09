@@ -196,3 +196,106 @@
     opacity: 1;
   }
 }
+
+/* Challenge Box */
+.dp-challenge-container {
+  margin-top: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+}
+
+.dp-challenge-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: #fb7185;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.dp-challenge-phrase {
+  font-size: 14px;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.2);
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.dp-challenge-input {
+  width: 100%;
+  padding: 10px 12px;
+  background: #09090b;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #fafafa;
+  font-size: 13.5px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+  text-align: center;
+}
+
+.dp-challenge-input:focus {
+  border-color: #fb7185;
+}
+
+.dp-challenge-input.correct {
+  border-color: #34d399;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.15);
+}
+
+.dp-challenge-instructions {
+  font-size: 12px;
+  color: #a1a1aa;
+  margin-bottom: 8px;
+  line-height: 1.4;
+}
+
+/* Breathing Challenge Animation */
+.dp-breathing-circle-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100px;
+  margin-bottom: 12px;
+}
+
+.dp-breathing-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(52, 211, 153, 0.2);
+  border: 2px solid #34d399;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.3);
+  animation: dp-breathe 5s ease-in-out infinite;
+}
+
+@keyframes dp-breathe {
+  0%, 100% {
+    transform: scale(1);
+    background: rgba(52, 211, 153, 0.2);
+    box-shadow: 0 0 12px rgba(52, 211, 153, 0.2);
+  }
+  50% {
+    transform: scale(1.9);
+    background: rgba(52, 211, 153, 0.55);
+    box-shadow: 0 0 28px rgba(52, 211, 153, 0.5);
+  }
+}
+
+.dp-challenge-text-indicator {
+  font-size: 15px;
+  font-weight: 700;
+  color: #34d399;
+}
+
+.hidden {
+  display: none !important;
+}

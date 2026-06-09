@@ -183,3 +183,9 @@ body {
     50% { transform: scale(1.2); opacity: 0.5; }
     100% { transform: scale(1); opacity: 1; }
 }
+
+.brand-logo {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
