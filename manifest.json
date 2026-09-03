@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Doom Patrol",
-  "version": "1.0",
+  "version": "1.1.0",
   "description": "Premium humorous scroll police that stops doom-scrolling on social media with memes. 100% Privacy Focused.",
   "permissions": [
     "storage",

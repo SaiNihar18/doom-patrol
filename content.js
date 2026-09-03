@@ -15,6 +15,18 @@ let grayscaleEnabled = false;
 let voiceAssistEnabled = false;
 let overlayClosing = false;
 
+// Cached settings + tracking state. These are re-evaluated on in-page (SPA)
+// navigation, because YouTube never does a full page load when you move
+// between Shorts, watch pages and the home feed.
+let cachedSettings = null;
+let trackingActive = false;
+let timeReminderEnabled = false;
+let scrollListenersAttached = false;
+let intervalsStarted = false;
+let visibilityListenerAttached = false;
+let lastKnownUrl = location.href;
+let activeOverlayRefs = null;
+
 function applyGrayscaleFilter(totalForToday) {
     if (grayscaleEnabled && activeSiteLimitMins) {
         const progress = totalForToday / activeSiteLimitMins;
@@ -79,17 +91,26 @@ const roasts = [
     "you said 'just one reel'."
 ];
 
-// Determine active site
-if (window.location.hostname.includes("instagram.com")) activeSite = "instagram";
-if (window.location.hostname.includes("youtube.com")) {
-    if (window.location.pathname.startsWith("/shorts")) {
-        activeSite = "youtubeShorts";
-    } else if (window.location.pathname.startsWith("/watch")) {
-        activeSite = "youtubeVideos";
+// Work out which tracked feed (if any) the current URL belongs to.
+// Called on first load AND on every SPA navigation, so watching a normal
+// YouTube video is never mistaken for YouTube Shorts.
+function detectActiveSite() {
+    const host = window.location.hostname;
+    const path = window.location.pathname;
+
+    if (host.includes("instagram.com")) return "instagram";
+
+    if (host.includes("youtube.com")) {
+        if (path.startsWith("/shorts")) return "youtubeShorts";
+        if (path.startsWith("/watch")) return "youtubeVideos";
+        return ""; // home feed, search, channel pages, etc. are not tracked
     }
+
+    if (host.includes("twitter.com") || host.includes("x.com")) return "twitter";
+    if (host.includes("reddit.com")) return "reddit";
+
+    return "";
 }
-if (window.location.hostname.includes("twitter.com") || window.location.hostname.includes("x.com")) activeSite = "twitter";
-if (window.location.hostname.includes("reddit.com")) activeSite = "reddit";
 
 function isSiteMonitored(monitoredSites, siteKey) {
     if (!monitoredSites || !siteKey) return false;
@@ -125,63 +146,168 @@ function shouldTrackSite(monitoredSites, siteKey, siteBlockLimits) {
     return monitored || hasLimit;
 }
 
-// Load settings
+// Load settings, wire up tracking for the current page, then watch for
+// in-page navigation so Shorts vs. Videos stay correctly attributed.
 chrome.storage.sync.get(["monitoredSites", "siteBlockLimits", "reminderTimeMins", "scrollDetectionEnabled", "overlayEnabled", "frictionEnabled", "frictionType", "grayscaleEnabled", "voiceAssistEnabled"], (res) => {
-    if (shouldTrackSite(res.monitoredSites, activeSite, res.siteBlockLimits)) {
-        const siteMonitored = isSiteMonitored(res.monitoredSites, activeSite);
-        activeSiteLimitMins = getSiteBlockLimit(res.siteBlockLimits, activeSite);
-        const reminderMins = parseInt(res.reminderTimeMins, 10);
-        snoozeDurationMins = (!isNaN(reminderMins) && reminderMins > 0) ? reminderMins : 7;
-        frictionEnabled = !!res.frictionEnabled;
-        frictionType = res.frictionType || "delay";
-        grayscaleEnabled = !!res.grayscaleEnabled;
-        voiceAssistEnabled = !!res.voiceAssistEnabled;
+    cachedSettings = res || {};
+    checkAndResetDailyUsage(() => {
+        setupTrackingForCurrentSite();
+        startIntervals();
+        startNavigationWatcher();
+    });
+});
 
-        // Start counters only if the tab is already visible
-        if (!document.hidden) {
+function ensureVisibilityListener() {
+    if (visibilityListenerAttached) return;
+    visibilityListenerAttached = true;
+
+    // Pause/resume counters when tab visibility changes
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            // Tab went to background, freeze both counters
+            if (tabActiveStart !== null) {
+                activeSessionMs += Date.now() - tabActiveStart;
+                tabActiveStart = null;
+            }
+            if (dailyBucketStart !== null) {
+                dailyActiveMs += Date.now() - dailyBucketStart;
+                dailyBucketStart = null;
+            }
+        } else if (trackingActive) {
+            // Tab came back to foreground, resume counters
             tabActiveStart = Date.now();
             dailyBucketStart = Date.now();
         }
+    });
+}
 
-        // Pause/resume counters when tab visibility changes
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                // Tab went to background — freeze both counters
-                if (tabActiveStart !== null) {
-                    activeSessionMs += Date.now() - tabActiveStart;
-                    tabActiveStart = null;
-                }
-                if (dailyBucketStart !== null) {
-                    dailyActiveMs += Date.now() - dailyBucketStart;
-                    dailyBucketStart = null;
-                }
-            } else {
-                // Tab came back to foreground — resume counters
-                tabActiveStart = Date.now();
-                dailyBucketStart = Date.now();
-            }
-        });
+function detachScrollListeners() {
+    if (!scrollListenersAttached) return;
+    window.removeEventListener('scroll', handleScroll);
+    window.removeEventListener('wheel', handleScroll);
+    scrollListenersAttached = false;
+}
 
-        checkAndResetDailyUsage(() => {
-            setInterval(updateDailyUsage, 60000); // 1-minute tally
+// (Re)configure tracking for whatever feed the tab is currently showing.
+function setupTrackingForCurrentSite() {
+    const res = cachedSettings || {};
+    activeSite = detectActiveSite();
 
-            if (siteMonitored && res.scrollDetectionEnabled) {
-                window.addEventListener('scroll', handleScroll, { passive: true });
-                window.addEventListener('wheel', handleScroll, { passive: true });
-            }
-
-            if (siteMonitored && res.overlayEnabled) {
-                setInterval(() => checkTimeLimit(snoozeDurationMins), 30000);
-            }
-
-            checkSiteBlockLimit();
-            setInterval(checkSiteBlockLimit, 20000);
-        });
+    if (!activeSite || !shouldTrackSite(res.monitoredSites, activeSite, res.siteBlockLimits)) {
+        stopTracking();
+        return;
     }
-});
+
+    trackingActive = true;
+
+    const siteMonitored = isSiteMonitored(res.monitoredSites, activeSite);
+    activeSiteLimitMins = getSiteBlockLimit(res.siteBlockLimits, activeSite);
+
+    const reminderMins = parseInt(res.reminderTimeMins, 10);
+    snoozeDurationMins = (!isNaN(reminderMins) && reminderMins > 0) ? reminderMins : 7;
+    frictionEnabled = !!res.frictionEnabled;
+    frictionType = res.frictionType || "delay";
+    grayscaleEnabled = !!res.grayscaleEnabled;
+    voiceAssistEnabled = !!res.voiceAssistEnabled;
+    timeReminderEnabled = !!(siteMonitored && res.overlayEnabled);
+
+    // Fresh counters for the new context
+    activeSessionMs = 0;
+    dailyActiveMs = 0;
+    scrollCount = 0;
+    hardBlockTriggered = false;
+    tabActiveStart = document.hidden ? null : Date.now();
+    dailyBucketStart = document.hidden ? null : Date.now();
+
+    ensureVisibilityListener();
+
+    if (siteMonitored && res.scrollDetectionEnabled) {
+        if (!scrollListenersAttached) {
+            window.addEventListener('scroll', handleScroll, { passive: true });
+            window.addEventListener('wheel', handleScroll, { passive: true });
+            scrollListenersAttached = true;
+        }
+    } else {
+        detachScrollListeners();
+    }
+
+    checkSiteBlockLimit();
+}
+
+// Tear down all tracking for the current tab (e.g. navigated to an untracked page).
+function stopTracking() {
+    trackingActive = false;
+    timeReminderEnabled = false;
+    activeSiteLimitMins = null;
+    hardBlockTriggered = false;
+    activeSessionMs = 0;
+    dailyActiveMs = 0;
+    tabActiveStart = null;
+    dailyBucketStart = null;
+    scrollCount = 0;
+    document.documentElement.style.filter = '';
+    detachScrollListeners();
+    dismissOverlay();
+}
+
+function startIntervals() {
+    if (intervalsStarted) return;
+    intervalsStarted = true;
+
+    setInterval(updateDailyUsage, 60000); // 1-minute tally
+    setInterval(() => {
+        if (timeReminderEnabled) checkTimeLimit(snoozeDurationMins);
+    }, 30000);
+    setInterval(checkSiteBlockLimit, 20000);
+}
+
+// Commit the current feed's partial minute before switching feeds, so time
+// isn't silently dropped when moving between e.g. a Short and a watch page.
+function flushDailyBucket() {
+    const activeMins = getDailyBucketMins();
+    const siteAtFlush = activeSite;
+    dailyActiveMs = 0;
+    dailyBucketStart = null;
+
+    if (!trackingActive || !siteAtFlush || activeMins < 0.5) return;
+
+    checkAndResetDailyUsage((usage) => {
+        if (!usage[siteAtFlush]) usage[siteAtFlush] = 0;
+        usage[siteAtFlush] += 1;
+        usage.total = (usage.total || 0) + 1;
+        chrome.storage.local.set({ dailyUsage: usage });
+    });
+}
+
+function maybeHandleNavigation() {
+    if (location.href === lastKnownUrl) return;
+    lastKnownUrl = location.href;
+
+    const newSite = detectActiveSite();
+
+    // Still on the same feed (e.g. swiping to the next Short), keep counting.
+    if (newSite === activeSite && trackingActive) return;
+    if (!newSite && !trackingActive) return;
+
+    // The feed genuinely changed. Bank the old feed's time, then re-evaluate.
+    flushDailyBucket();
+
+    dismissOverlay();
+    overlayClosing = false;
+    document.documentElement.style.filter = '';
+
+    setupTrackingForCurrentSite();
+}
+
+function startNavigationWatcher() {
+    // Poll covers every SPA; the event fires immediately on YouTube.
+    setInterval(maybeHandleNavigation, 1000);
+    window.addEventListener('yt-navigate-finish', maybeHandleNavigation);
+    window.addEventListener('popstate', maybeHandleNavigation);
+}
 
 function handleScroll() {
-    if (document.hidden) return; // ignore scroll events while backgrounded
+    if (document.hidden || !trackingActive) return; // ignore scroll events while backgrounded / untracked
     const now = Date.now();
     if (now - lastScrollTime > 1500) {
         scrollCount++;
@@ -212,10 +338,12 @@ function checkTimeLimit(limitMins) {
 }
 
 function updateDailyUsage() {
+    if (!trackingActive || !activeSite) return;
+
     // Only tally a minute if the tab was actively used for at least 30s of the last minute
     const activeMins = getDailyBucketMins();
     if (activeMins < 0.5) {
-        // Not enough active time — reset bucket without counting
+        // Not enough active time, reset bucket without counting
         dailyActiveMs = 0;
         dailyBucketStart = document.hidden ? null : Date.now();
         return;
@@ -229,7 +357,7 @@ function updateDailyUsage() {
         if (!usage[activeSite]) usage[activeSite] = 0;
 
         usage[activeSite] += 1;
-        usage.total += 1;
+        usage.total = (usage.total || 0) + 1;
 
         chrome.storage.local.set({ dailyUsage: usage }, () => {
             // Re-check immediately after storing, so hard limits trigger right away.
@@ -239,7 +367,7 @@ function updateDailyUsage() {
 }
 
 function checkSiteBlockLimit() {
-    if (!activeSite) return;
+    if (!trackingActive || !activeSite) return;
     if (activeSiteLimitMins === null || document.hidden) return;
 
     checkAndResetDailyUsage((usage) => {
@@ -257,22 +385,11 @@ function checkSiteBlockLimit() {
                     { hardBlock: true }
                 );
             }
-        } else {
-            applyGrayscaleFilter(0);
-            if (hardBlockTriggered) {
-                hardBlockTriggered = false;
-                const container = document.getElementById("doom-patrol-root");
-                if (container) {
-                    const mainContainer = container.shadowRoot ? container.shadowRoot.getElementById("doom-patrol-container") : null;
-                    if (mainContainer) {
-                        closeOverlay(container, mainContainer);
-                    } else {
-                        container.remove();
-                    }
-                }
-                pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
-                pausedVideos = [];
-            }
+        } else if (hardBlockTriggered) {
+            hardBlockTriggered = false;
+            dismissOverlay();
+            pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
+            pausedVideos = [];
         }
     });
 }
@@ -383,6 +500,11 @@ async function triggerIntervention(reasonText, options = {}) {
         const roastEl = shadow.getElementById("dp-roast-text");
         const footnoteEl = shadow.getElementById("dp-footnote");
         const imgEl = shadow.getElementById("dp-meme-img");
+
+        // Keep a handle on the overlay nodes. The shadow root is 'closed', so
+        // container.shadowRoot is null elsewhere; this is how cleanup code
+        // reaches the fade-out node.
+        activeOverlayRefs = { container, mainContainer };
 
         const randomRoast = getRandomItem(roasts);
         const randomMeme = getRandomItem(memes);
@@ -537,11 +659,27 @@ async function triggerIntervention(reasonText, options = {}) {
 
 function closeOverlay(container, mainContainer) {
     overlayClosing = true;
-    mainContainer.classList.remove("visible");
+    if (mainContainer) mainContainer.classList.remove("visible");
     setTimeout(() => {
         container.remove();
         overlayClosing = false;
     }, 500);
+    activeOverlayRefs = null;
+}
+
+// Remove whatever overlay is on screen, fading it out when possible.
+function dismissOverlay() {
+    const container = document.getElementById("doom-patrol-root");
+    if (!container) {
+        activeOverlayRefs = null;
+        return;
+    }
+    if (activeOverlayRefs && activeOverlayRefs.container === container && activeOverlayRefs.mainContainer) {
+        closeOverlay(container, activeOverlayRefs.mainContainer);
+    } else {
+        container.remove();
+        activeOverlayRefs = null;
+    }
 }
 
 function completeFrictionUnlock(container, mainContainer) {
@@ -554,6 +692,8 @@ function completeFrictionUnlock(container, mainContainer) {
 chrome.storage.onChanged.addListener((changes, namespace) => {
     if (namespace === "local") {
         if (changes.dailyUsage) {
+            if (!trackingActive || !activeSite) return;
+
             const newUsage = changes.dailyUsage.newValue || {};
             const usedMins = newUsage[activeSite] || 0;
             const inProgressMins = getDailyBucketMins();
@@ -569,25 +709,27 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
                     );
                 }
             } else {
-                applyGrayscaleFilter(0);
+                applyGrayscaleFilter(totalForToday);
                 if (hardBlockTriggered) {
                     hardBlockTriggered = false;
-                    const container = document.getElementById("doom-patrol-root");
-                    if (container) {
-                        const mainContainer = container.shadowRoot ? container.shadowRoot.getElementById("doom-patrol-container") : null;
-                        if (mainContainer) {
-                            closeOverlay(container, mainContainer);
-                        } else {
-                            container.remove();
-                        }
-                    }
+                    dismissOverlay();
                     pausedVideos.forEach(v => v.play().catch(e => console.warn(e)));
                     pausedVideos = [];
                 }
             }
         }
     }
+
     if (namespace === "sync") {
+        if (!cachedSettings) cachedSettings = {};
+        Object.keys(changes).forEach((key) => {
+            cachedSettings[key] = changes[key].newValue;
+        });
+
+        if (changes.monitoredSites) {
+            // Structural change: re-decide whether this page should be tracked at all.
+            setupTrackingForCurrentSite();
+        }
         if (changes.siteBlockLimits) {
             activeSiteLimitMins = getSiteBlockLimit(changes.siteBlockLimits.newValue, activeSite);
             checkSiteBlockLimit();
@@ -595,6 +737,22 @@ chrome.storage.onChanged.addListener((changes, namespace) => {
         if (changes.reminderTimeMins) {
             const reminderMins = parseInt(changes.reminderTimeMins.newValue, 10);
             snoozeDurationMins = (!isNaN(reminderMins) && reminderMins > 0) ? reminderMins : 7;
+        }
+        if (changes.overlayEnabled) {
+            const siteMonitored = isSiteMonitored(cachedSettings.monitoredSites, activeSite);
+            timeReminderEnabled = !!(siteMonitored && changes.overlayEnabled.newValue);
+        }
+        if (changes.scrollDetectionEnabled) {
+            const siteMonitored = isSiteMonitored(cachedSettings.monitoredSites, activeSite);
+            if (trackingActive && siteMonitored && changes.scrollDetectionEnabled.newValue) {
+                if (!scrollListenersAttached) {
+                    window.addEventListener('scroll', handleScroll, { passive: true });
+                    window.addEventListener('wheel', handleScroll, { passive: true });
+                    scrollListenersAttached = true;
+                }
+            } else {
+                detachScrollListeners();
+            }
         }
         if (changes.frictionEnabled) {
             frictionEnabled = !!changes.frictionEnabled.newValue;

@@ -36,6 +36,15 @@ chrome.runtime.onInstalled.addListener(() => {
       if (res.frictionType === undefined) updates.frictionType = "delay";
       if (res.grayscaleEnabled === undefined) updates.grayscaleEnabled = false;
       if (res.voiceAssistEnabled === undefined) updates.voiceAssistEnabled = false;
+
+      // Backfill keys added after the first release so older installs behave.
+      if (res.monitoredSites && res.monitoredSites.youtubeVideos === undefined) {
+        updates.monitoredSites = { ...res.monitoredSites, youtubeVideos: false };
+      }
+      if (res.siteBlockLimits && res.siteBlockLimits.youtubeVideos === undefined) {
+        updates.siteBlockLimits = { ...res.siteBlockLimits, youtubeVideos: null };
+      }
+
       if (Object.keys(updates).length > 0) {
         chrome.storage.sync.set(updates);
       }
