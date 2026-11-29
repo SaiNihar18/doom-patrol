@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Doom Patrol",
-  "version": "1.1.0",
-  "description": "Premium humorous scroll police that stops doom-scrolling on social media with memes. 100% Privacy Focused.",
+  "version": "1.2.0",
+  "description": "Interrupts doom-scrolling on Instagram Reels and YouTube with memes, daily caps and mindful friction. 100% local.",
   "permissions": [
     "storage",
     "alarms"
@@ -20,13 +20,17 @@
         "https://*.instagram.com/*",
         "https://*.youtube.com/*"
       ],
-      "js": ["content.js"]
+      "js": ["shared/core.js", "content.js"],
+      "run_at": "document_idle"
     }
   ],
   "action": {
     "default_popup": "popup/popup.html",
     "default_icon": {
-      "128": "icons/Logo.png"
+      "16": "icons/app-16.png",
+      "32": "icons/app-32.png",
+      "48": "icons/app-48.png",
+      "128": "icons/app-128.png"
     }
   },
   "options_ui": {
@@ -39,7 +43,7 @@
         "memes/*",
         "ui/overlay.html",
         "ui/overlay.css",
-        "icons/*"
+        "icons/Stop_Additional.png"
       ],
       "matches": [
         "https://*.instagram.com/*",
@@ -48,6 +52,9 @@
     }
   ],
   "icons": {
-    "128": "icons/Logo.png"
+    "16": "icons/app-16.png",
+    "32": "icons/app-32.png",
+    "48": "icons/app-48.png",
+    "128": "icons/app-128.png"
   }
 }

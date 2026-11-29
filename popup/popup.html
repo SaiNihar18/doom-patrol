@@ -1,47 +1,71 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <div class="header">
+    <div class="lightbar" aria-hidden="true"></div>
+
+    <header class="header">
         <div class="brand">
-            <img class="brand-logo" src="../icons/Logo.png" alt="Logo">
-            <h1>DOOM PATROL</h1>
+            <img class="brand-logo" src="../icons/app-128.png" alt="">
+            <div>
+                <div class="brand-name">Doom Patrol</div>
+                <div class="brand-sub" id="today-date">Today</div>
+            </div>
         </div>
-        <button class="btn-icon" id="btn-settings" title="Configure Monitor">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <button class="btn-icon" id="btn-settings" title="Settings" aria-label="Open settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </button>
-    </div>
+    </header>
 
-    <div class="card stat-card">
-        <div class="stat-header">
-            <span class="stat-title">TODAY'S USAGE</span>
-            <span class="stat-badge">Active</span>
+    <section class="hero">
+        <div>
+            <div class="eyebrow">Feed time today</div>
+            <div class="big-number"><span id="total-time">0</span><small>min</small></div>
+            <span class="status-chip" id="status-chip" data-level="ok">Within limits</span>
         </div>
-        
-        <div id="stats-list">
-            <!-- Injected via JS -->
-        </div>
-        
-        <div class="total-stat">
-            <div class="total-label">Total Distraction Time</div>
-            <div id="total-time" class="highlight">0m</div>
-        </div>
+        <img class="hero-mascot" id="hero-mascot" src="../icons/Good_Progress.png" alt="">
+    </section>
 
-        <div class="snooze-stat">
-            <div class="total-label">Continue Used</div>
-            <div id="snooze-count" class="snooze-highlight">0x</div>
+    <section class="card" id="stats-list">
+        <!-- Rendered by popup.js -->
+    </section>
+
+    <section class="tiles">
+        <div class="tile">
+            <div class="tile-value"><span id="streak">0</span><small id="streak-unit">days</small></div>
+            <div class="tile-label">Under your caps</div>
         </div>
-        <div class="snooze-meta" id="snooze-minutes">Extra time added: 0 mins</div>
-    </div>
+        <div class="tile">
+            <div class="tile-value" id="snooze-count">0</div>
+            <div class="tile-label">Continues</div>
+        </div>
+        <div class="tile">
+            <div class="tile-value"><span id="snooze-minutes">0</span><small>min</small></div>
+            <div class="tile-label">Extra time</div>
+        </div>
+    </section>
 
-    <div class="card info-card">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-        Local & Secure. Handled entirely on your device.
-    </div>
+    <section class="pause" id="pause">
+        <div class="pause-text">
+            <strong id="pause-title">Reminders are on</strong>
+            <span id="pause-sub">Pause them for a bit. Daily caps still apply.</span>
+        </div>
+        <div class="pause-actions" id="pause-actions">
+            <button type="button" class="chip-btn" data-mins="15">15 min</button>
+            <button type="button" class="chip-btn" data-mins="60">1 hour</button>
+        </div>
+        <button type="button" class="chip-btn chip-btn--accent" id="pause-resume" hidden>Resume</button>
+    </section>
 
+    <footer class="foot">
+        <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/></svg>
+        Stored only on this device
+    </footer>
+
+    <script src="../shared/core.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

@@ -1,29 +1,30 @@
-<div id="doom-patrol-container">
-  <div class="dp-card" id="dp-card">
-    <div class="dp-header">
-      <span class="dp-indicator"></span>
-      <span class="dp-title" id="dp-title">DOOM PATROL</span>
+<div class="dp-backdrop" id="dp-backdrop">
+  <div class="dp-card" id="dp-card" role="alertdialog" aria-modal="true" aria-labelledby="dp-title" aria-describedby="dp-roast">
+    <div class="dp-lightbar" aria-hidden="true"></div>
+
+    <div class="dp-eyebrow">
+      <span class="dp-siren" aria-hidden="true"></span>
+      <span id="dp-eyebrow">Doom Patrol</span>
     </div>
 
-    <div class="dp-message" id="dp-roast-text">
-      Bro... that was the 63rd reel.
+    <h1 class="dp-title" id="dp-title"></h1>
+    <p class="dp-roast" id="dp-roast"></p>
+
+    <figure class="dp-figure">
+      <img id="dp-img" alt="">
+    </figure>
+
+    <div class="dp-actions" id="dp-actions">
+      <button class="dp-btn dp-btn-primary" id="dp-leave" type="button">Take a break</button>
+      <button class="dp-btn dp-btn-quiet" id="dp-continue" type="button">Continue</button>
     </div>
 
-    <div class="dp-footnote hidden" id="dp-footnote"></div>
-
-    <div class="dp-meme-frame">
-      <img id="dp-meme-img" class="dp-meme" src="" alt="Intervention Meme" />
-    </div>
-
-    <div class="dp-buttons" id="dp-buttons-layout">
-      <button class="dp-btn dp-btn-primary" id="dp-btn-break">Take a Break</button>
-      <button class="dp-btn dp-btn-secondary" id="dp-btn-snooze">Continue for 5m</button>
-      <button class="dp-btn dp-btn-ignore" id="dp-btn-ignore">Dismiss</button>
-    </div>
-
-    <div class="dp-challenge-container hidden" id="dp-challenge-container">
-      <div class="dp-challenge-title" id="dp-challenge-title">Friction Challenge</div>
+    <div class="dp-challenge" id="dp-challenge" hidden>
+      <div class="dp-challenge-label" id="dp-challenge-label"></div>
       <div class="dp-challenge-body" id="dp-challenge-body"></div>
+      <button class="dp-link" id="dp-cancel" type="button">Back</button>
     </div>
+
+    <p class="dp-foot" id="dp-foot" hidden></p>
   </div>
 </div>
