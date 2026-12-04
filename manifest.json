@@ -42,8 +42,7 @@
       "resources": [
         "memes/*",
         "ui/overlay.html",
-        "ui/overlay.css",
-        "icons/Stop_Additional.png"
+        "ui/overlay.css"
       ],
       "matches": [
         "https://*.instagram.com/*",

@@ -16,13 +16,12 @@
   // ---------- Content ----------
 
   const MEMES = [
-    { img: "memes/grass.jpg", roast: "Go touch grass. The real kind, outside." },
-    { img: "memes/shaq.jpg",  roast: "Even the ref is calling a timeout on this one." },
-    { img: "memes/cat.jpg",   roast: "This cat has been judging you for the last ten videos." },
     { img: "memes/stop1.jpg", roast: "You said “just one more.” That was a while ago." },
     { img: "memes/stop2.jpg", roast: "Timeout. Your thumb needs a break even if you don't." },
     { img: "memes/stop3.jpg", roast: "That last one wasn't even funny, and you know it." }
   ];
+
+  const randomMeme = () => MEMES[Math.floor(Math.random() * MEMES.length)];
 
   const MINDFUL_PHRASES = [
     "I am in control of my scrolling.",
@@ -438,7 +437,7 @@
   }
 
   function showReminder(reason) {
-    const meme = MEMES[Math.floor(Math.random() * MEMES.length)];
+    const meme = randomMeme();
     const extra = settings.reminderTimeMins;
 
     openOverlay("soft", (root, state) => {
@@ -475,8 +474,7 @@
       $("dp-eyebrow").textContent = "Daily cap reached";
       $("dp-title").textContent = `That's all the ${name} for today.`;
       $("dp-roast").textContent = `You've used your ${cap} minutes. The feed reopens at midnight.`;
-      $("dp-img").src = chrome.runtime.getURL("icons/Stop_Additional.png");
-      $("dp-img").classList.add("is-mascot");
+      $("dp-img").src = chrome.runtime.getURL(randomMeme().img);
       $("dp-leave").textContent = `Leave ${name}`;
       $("dp-continue").remove();
 
